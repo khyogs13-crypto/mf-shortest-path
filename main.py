@@ -63,6 +63,16 @@ def solve_case(data):
                 slots.append(qi)
 
     answers = [-1] * q
+
+    # Fast path: with no edges, only s == t is reachable (distance 0).
+    if m == 0:
+        for qi in range(q):
+            s = data[3 + 2 * qi]
+            t = data[3 + 2 * qi + 1]
+            if s == t:
+                answers[qi] = 0
+        return [str(a) for a in answers]
+
     dist = [0] * n          # valid only where seen[node] == mark
     seen = [0] * n          # version stamp per node
     mark = 0
@@ -75,6 +85,17 @@ def solve_case(data):
         remaining = len(targets)
         dist[src] = 0
         seen[src] = mark
+        # A query from a source to itself is 0 without any search.
+        own = targets.get(src)
+        if own is not None:
+            for qi in own:
+                answers[qi] = 0
+            remaining -= 1
+            # Drop it from the target map so popping the source later
+            # does not count it a second time and stop the search early.
+            del targets[src]
+            if remaining == 0:
+                continue
         heap = [(0, src)]
         while heap and remaining:
             d, u = heappop_local(heap)
